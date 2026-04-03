@@ -13,13 +13,14 @@ class LibraryContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final LibraryViewModel mv = context.watch<LibraryViewModel>();
-
     final AsyncValue<List<LibraryItemData>> asyncValue = mv.data;
 
     Widget content;
+
     switch (asyncValue.state) {
       case AsyncValueState.loading:
         content = const Center(child: CircularProgressIndicator());
+        break;
 
       case AsyncValueState.error:
         content = Center(
@@ -51,11 +52,13 @@ class LibraryContent extends StatelessWidget {
             },
           ),
         );
+        break;
     }
 
     return Padding(
       padding: const EdgeInsets.all(20.0),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           const SizedBox(height: 16),
           Text("Library", style: AppTextStyles.heading),

@@ -11,19 +11,26 @@ class SongRepositoryFirebase extends SongRepository {
     '/songs.json',
   );
 
+  List<Song>? _cachedSongs;
+
   @override
-  Future<List<Song>> fetchSongs() async {
+  Future<List<Song>> fetchSongs({bool forceFetch = false}) async {
+    if (_cachedSongs != null && !forceFetch) {
+      return _cachedSongs!;
+    }
+
     final response = await http.get(songsUri);
 
     if (response.statusCode == 200) {
-      Map<String, dynamic> jsonMap = json.decode(response.body);
+      final Map<String, dynamic> songJson = json.decode(response.body);
 
-      List<Song> songs = [];
-      for (final entry in jsonMap.entries) {
-        songs.add(SongDto.fromJson(entry.key, entry.value));
+      final List<Song> result = [];
+      for (final entry in songJson.entries) {
+        result.add(SongDto.fromJson(entry.key, entry.value));
       }
 
-      return songs;
+      _cachedSongs = result;
+      return result;
     } else {
       throw Exception('Failed to load songs');
     }
@@ -36,7 +43,7 @@ class SongRepositoryFirebase extends SongRepository {
       '/songs/${song.id}.json',
     );
 
-    int newLikes = song.likes + 1;
+    final int newLikes = song.likes + 1;
 
     final response = await http.patch(
       songUri,
@@ -45,6 +52,16 @@ class SongRepositoryFirebase extends SongRepository {
 
     if (response.statusCode != 200) {
       throw Exception("Failed to like song");
+    }
+
+    // update cache too
+    if (_cachedSongs != null) {
+      _cachedSongs = _cachedSongs!.map((s) {
+        if (s.id == song.id) {
+          return s.copyWith(likes: newLikes);
+        }
+        return s;
+      }).toList();
     }
   }
 }
